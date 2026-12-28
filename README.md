@@ -1,10 +1,10 @@
 # DeskWallPlayer
 
-Temporarily play the currently selected built-in macOS animated wallpaper on your desktop, behind application windows and desktop icons.
+Play Apple’s built-in animated and Aerial wallpapers on your Mac desktop, behind application windows and desktop icons.
 
 macOS normally lets these wallpapers settle into a still desktop state after an animated transition. DeskWallPlayer briefly brings the animation back using the wallpaper's native renderer. In the initial tests, the desktop remained usable, and Mission Control and window minimization transitions appeared to work normally. When playback ended, the tested wallpapers eased back to their resting desktop state.
 
-A small native command-line tool, DeskWallPlayer lets you enjoy a moment of motion whenever you choose. Set the duration, start it, and keep using your Mac while the wallpaper comes to life.
+DeskWallPlayer is a native macOS command-line tool that temporarily animates the wallpaper already selected on your Mac. Choose a duration from 1 to 300 seconds and continue using your desktop while the wallpaper comes to life.
 
 ## Tested environment and wallpapers
 
@@ -129,6 +129,24 @@ The command writes errors to standard error and returns a nonzero exit status:
 - Scheduling and lock-state checks are not implemented. The build script does not install a scheduler or background service.
 - Overlapping instances, unexpected termination, sleep and wake, execution while locked, and multiple displays have not been verified in the reported tests.
 - The relationship between the observed desktop-effects log and other visual effects remains unknown.
+
+## Frequently asked questions
+
+### How can I play an Apple Aerial wallpaper on the Mac desktop?
+
+Select a supported built-in Aerial wallpaper in System Settings, install DeskWallPlayer, and run `deskwallplay` from a terminal in your logged-in desktop session. The default playback duration is 10 seconds; pass a duration from 1 to 300 seconds to change it. Support for every Aerial or macOS version is not guaranteed.
+
+### Does DeskWallPlayer play the macOS Macintosh wallpaper animation?
+
+The Macintosh wallpaper was tested successfully, along with Sequoia, Sonoma, Tahoe, and several Aerials. Scene changes and Random-mode color changes were observed during Macintosh playback.
+
+### Does it play custom videos as desktop wallpaper?
+
+No. DeskWallPlayer requests animation of the currently selected supported built-in wallpaper using its native renderer; it does not import videos or provide a separate video player.
+
+### Does it keep the wallpaper moving continuously or run on a schedule?
+
+Each invocation requests playback for up to 300 seconds. Scheduling and automatic lock-state checks are not implemented.
 
 ## Uninstall
 
