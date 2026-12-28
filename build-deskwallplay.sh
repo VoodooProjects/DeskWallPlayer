@@ -8,6 +8,54 @@
 # Stop on errors or unset variables rather than installing an incomplete build.
 set -eu
 
+# Check the selected developer directory before calling xcrun: on a fresh Mac,
+# Apple's command-line shims can otherwise open an installation prompt.
+developer_tools_ready() {
+    local developer_dir
+    # Accept either a full Xcode installation or the standalone tools, as
+    # long as the currently selected directory supplies clang and the SDK.
+    developer_dir="$(xcode-select --print-path 2>/dev/null)" || return 1
+    [ -d "$developer_dir" ] || return 1
+    xcrun --find clang >/dev/null 2>&1 || return 1
+    xcrun --sdk macosx --show-sdk-path >/dev/null 2>&1 || return 1
+}
+
+if ! developer_tools_ready; then
+    printf 'A usable Xcode developer toolchain and macOS SDK were not found.\n' >&2
+    printf 'A full Xcode installation or Xcode Command Line Tools can provide them.\n' >&2
+    # Never initiate a system installer without an interactive user's consent.
+    if [ ! -t 0 ]; then
+        printf 'Run interactively to request installation, or install the tools manually.\n' >&2
+        exit 1
+    fi
+
+    printf 'Open the Apple Command Line Tools installer? [y/N] '
+    answer=''
+    IFS= read -r answer || answer=''
+    case "$answer" in
+        y|Y|yes|YES|Yes)
+            # Apple displays its own installer and license dialog; this
+            # command only requests the installer and does not wait for it.
+            if ! xcode-select --install; then
+                printf 'Could not open the installer. Check Xcode and Command Line Tools settings.\n' >&2
+                exit 1
+            fi
+            printf 'Complete installation in the Apple dialog, then press Return to continue. '
+            IFS= read -r answer || { printf '\nInstallation was not confirmed.\n' >&2; exit 1; }
+            # A request or a Return key press does not prove installation
+            # completed. Recheck before creating any temporary build files.
+            if ! developer_tools_ready; then
+                printf 'Developer tools are still unavailable; finish installation or check the active developer directory, then rerun this script.\n' >&2
+                exit 1
+            fi
+            ;;
+        *)
+            printf 'Installation declined. No build was performed.\n' >&2
+            exit 1
+            ;;
+    esac
+fi
+
 # Build in a private temporary directory and remove it when this script exits.
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

@@ -45,7 +45,10 @@ xcode-select --install
 ```
 
 Follow the macOS installation prompt and wait for it to finish. Full Xcode is
-not required for this build.
+not required for this build. The build script checks for a usable developer
+toolchain and macOS SDK; if unavailable, it can open Apple's installer after
+your confirmation. Complete the installer dialog before returning to the script.
+In a non-interactive session, it stops instead of opening the installer.
 
 Clone the repository and run the self-contained build script:
 
