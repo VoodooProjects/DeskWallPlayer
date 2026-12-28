@@ -4,7 +4,7 @@ Temporarily play the currently selected built-in macOS animated wallpaper on you
 
 macOS normally lets these wallpapers settle into a still desktop state after an animated transition. DeskWallPlayer briefly brings the animation back using the wallpaper's native renderer. In the initial tests, the desktop remained usable, and Mission Control and window minimization transitions appeared to work normally. When playback ended, the tested wallpapers eased back to their resting desktop state.
 
-DeskWallPlayer is a small Objective-C command-line tool. It uses an **undocumented, unsupported private Apple API**, which may change or disappear in a future macOS update.
+A small native command-line tool, DeskWallPlayer lets you enjoy a moment of motion whenever you choose. Set the duration, start it, and keep using your Mac while the wallpaper comes to life.
 
 ## Tested environment and wallpapers
 
