@@ -38,6 +38,15 @@ A minimum supported macOS version has not yet been established.
 
 ## Build and install
 
+If Xcode Command Line Tools are not installed, request their installation:
+
+```sh
+xcode-select --install
+```
+
+Follow the macOS installation prompt and wait for it to finish. Full Xcode is
+not required for this build.
+
 Clone the repository and run the self-contained build script:
 
 ```sh
