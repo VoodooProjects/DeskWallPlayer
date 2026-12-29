@@ -2,7 +2,7 @@
 
 Play Apple’s built-in animated and Aerial wallpapers on your Mac desktop, behind application windows and desktop icons.
 
-Bring a little movement to your desktop. Watch a city come to life, glide over the Golden Gate, or let the Macintosh wallpaper surprise you with a new scene. DeskWallPlayer plays your selected built-in wallpaper for a moment, then lets it gently settle back into place while you keep using your Mac.
+Bring a little movement to your desktop. Watch a city come to life, glide over the Golden Gate, wander among the giant sequoias, or let the Macintosh wallpaper surprise you with a new scene. DeskWallPlayer plays your selected built-in wallpaper for a moment, then lets it gently settle back into place while you keep using your Mac.
 
 DeskWallPlayer is a native macOS command-line tool that temporarily animates the wallpaper already selected on your Mac. Choose a duration from 1 to 300 seconds and continue using your desktop while the wallpaper comes to life.
 
