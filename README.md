@@ -6,6 +6,40 @@ macOS normally lets these wallpapers settle into a still desktop state after an 
 
 DeskWallPlayer is a native macOS command-line tool that temporarily animates the wallpaper already selected on your Mac. Choose a duration from 1 to 300 seconds and continue using your desktop while the wallpaper comes to life.
 
+DeskWallPlayer brings Apple’s native wallpaper animation, as seen on the Lock Screen and in Screen Saver mode, to the unlocked desktop. It uses the system’s own wallpaper renderer rather than a separate video player.
+
+## How it works
+
+1. The program loads Apple's private `LoginUIKit` framework at runtime.
+2. It uses the Objective-C runtime to find `LUI2WallpaperController` and its `takeLockedAssertionWithCompletion:` class method.
+3. It requests a wallpaper presentation assertion associated with the `locked` presentation mode. In a successful test, the callback returned a `Wallpaper.WallpaperPresentationModeAssertion` object.
+4. It retains the assertion for the requested interval. In the observed tests, the native renderer animated the selected wallpaper while the assertion was held.
+5. It releases the assertion. The tested wallpapers then eased back to their normal resting desktop state.
+
+The request affects the wallpaper's presentation mode. **It does not lock or unlock the user session.** The exact internal semantics of this private API are not documented.
+
+### Observed system behavior
+
+During an actual screen lock, `WallpaperAgent` logs showed a `locked` assertion being acquired and the presentation mode changing from `default` to `locked`. The Macintosh wallpaper extension then logged:
+
+```text
+PixelsRenderer: resume display link
+```
+
+After unlocking, the presentation mode changed back to `default`, and the renderer later logged:
+
+```text
+PixelsRenderer: pause display link
+```
+
+Requesting the assertion from the test program produced the desired visible animation on the unlocked desktop. A log also indicated that some internal desktop-effects calculations were disabled in `locked` presentation mode, but their purpose was not established. Mission Control and window minimization animations nevertheless appeared unchanged in the tests.
+
+### Why use an assertion?
+
+The aim is to animate the currently selected Apple wallpaper using its own native renderer, without playing a separate video or placing a separate window over the desktop.
+
+An earlier `killall WallpaperAgent` experiment produced another random Macintosh wallpaper variant but caused a visible flash while the agent restarted. The assertion-based approach did not restart `WallpaperAgent` and no flash was observed in the successful tests.
+
 ## Tested environment and wallpapers
 
 The initial investigation and successful tests were performed on an Apple Silicon Mac mini. The reported `sw_vers` output was:
@@ -74,38 +108,6 @@ The optional argument must be an integer from **1 to 300 seconds**. The process 
 ```sh
 /usr/local/bin/deskwallplay 10
 ```
-
-## How it works
-
-1. The program loads Apple's private `LoginUIKit` framework at runtime.
-2. It uses the Objective-C runtime to find `LUI2WallpaperController` and its `takeLockedAssertionWithCompletion:` class method.
-3. It requests a wallpaper presentation assertion associated with the `locked` presentation mode. In a successful test, the callback returned a `Wallpaper.WallpaperPresentationModeAssertion` object.
-4. It retains the assertion for the requested interval. In the observed tests, the native renderer animated the selected wallpaper while the assertion was held.
-5. It releases the assertion. The tested wallpapers then eased back to their normal resting desktop state.
-
-The request affects the wallpaper's presentation mode. **It does not lock or unlock the user session.** The exact internal semantics of this private API are not documented.
-
-### Observed system behavior
-
-During an actual screen lock, `WallpaperAgent` logs showed a `locked` assertion being acquired and the presentation mode changing from `default` to `locked`. The Macintosh wallpaper extension then logged:
-
-```text
-PixelsRenderer: resume display link
-```
-
-After unlocking, the presentation mode changed back to `default`, and the renderer later logged:
-
-```text
-PixelsRenderer: pause display link
-```
-
-Requesting the assertion from the test program produced the desired visible animation on the unlocked desktop. A log also indicated that some internal desktop-effects calculations were disabled in `locked` presentation mode, but their purpose was not established. Mission Control and window minimization animations nevertheless appeared unchanged in the tests.
-
-### Why use an assertion?
-
-The aim is to animate the currently selected Apple wallpaper using its own native renderer, without playing a separate video or placing a separate window over the desktop.
-
-An earlier `killall WallpaperAgent` experiment produced another random Macintosh wallpaper variant but caused a visible flash while the agent restarted. The assertion-based approach did not restart `WallpaperAgent` and no flash was observed in the successful tests.
 
 ## Error handling and troubleshooting
 
