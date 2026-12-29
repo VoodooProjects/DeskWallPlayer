@@ -1,0 +1,105 @@
+#!/bin/bash
+# Manage the current user's DeskWallPlayer LaunchAgent without root access.
+# A GUI login is needed because the player talks to the user's wallpaper service.
+# The script changes the agent only for an explicit set or remove command.
+set -euo pipefail
+
+label=org.voodooprojects.deskwallplayer
+plist="$HOME/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+service="$domain/$label"
+player=/usr/local/bin/deskwallplay
+
+usage() {
+    echo "Usage: deskwallplay-schedule {set PAUSE_SECONDS DURATION_SECONDS|remove|status}"
+}
+
+# Refuse to replace an unrelated or customized job with the same label.
+check_existing() {
+    [ -f "$plist" ] || return 0
+    /usr/bin/plutil -lint "$plist" >/dev/null || return 1
+    /usr/bin/python3 - "$plist" "$label" "$player" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], 'rb') as f:
+    data = plistlib.load(f)
+args = data.get('ProgramArguments', [])
+if (set(data) != {'Label', 'ProgramArguments', 'StartInterval'} or
+    data.get('Label') != sys.argv[2] or len(args) != 2 or
+    args[0] != sys.argv[3] or not isinstance(data.get('StartInterval'), int)):
+    sys.exit('Refusing to overwrite a customized or unrelated LaunchAgent.')
+PY
+}
+
+case "${1:-}" in
+    set)
+        [ "$#" -eq 3 ] || { usage >&2; exit 1; }
+        # StartInterval is passed directly to launchd. On the tested Mac,
+        # successive jobs started about one interval after the preceding job
+        # exited: 20 seconds of playback plus a 60-second interval yielded
+        # about 80 seconds between starts. This is an observation, not an
+        # Apple guarantee; sleep, system load and macOS versions can affect it.
+        interval=$2 duration=$3
+        [[ "$interval" =~ ^[0-9]{1,6}$ && "$duration" =~ ^[0-9]{1,3}$ ]] || { echo 'Use whole seconds.' >&2; exit 1; }
+        interval=$((10#$interval)) duration=$((10#$duration))
+        (( duration >= 1 && duration <= 300 && interval >= 1 )) || { echo 'Duration must be 1–300 seconds and pause must be positive.' >&2; exit 1; }
+        [ -x "$player" ] || { echo "Player not found: $player" >&2; exit 1; }
+        check_existing
+        mkdir -p "$(dirname "$plist")"
+        # Validate a complete replacement before unloading the current job.
+        # Keep a copy so a failed bootstrap can restore the previous file.
+        tmp=$(mktemp "${plist}.XXXXXX")
+        backup=$(mktemp "${plist}.backup.XXXXXX")
+        trap 'rm -f "$tmp" "$backup"' EXIT
+        existed=0
+        if [ -f "$plist" ]; then cp -p "$plist" "$backup"; existed=1; fi
+        cat > "$tmp" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$label</string>
+<key>ProgramArguments</key><array><string>$player</string><string>$duration</string></array>
+<key>StartInterval</key><integer>$interval</integer>
+</dict></plist>
+EOF
+        plutil -lint "$tmp" >/dev/null
+        loaded=0
+        if launchctl print "$service" >/dev/null 2>&1; then
+            (( existed )) || { echo 'Agent is loaded but its configuration file is missing; refusing to replace it.' >&2; exit 1; }
+            loaded=1
+            launchctl bootout "$service"
+        fi
+        chmod 644 "$tmp"
+        mv -f "$tmp" "$plist"
+        if ! launchctl bootstrap "$domain" "$plist"; then
+            echo 'Failed to load schedule; restoring previous configuration.' >&2
+            if (( existed )); then
+                cp -p "$backup" "$plist"
+                if (( loaded )); then launchctl bootstrap "$domain" "$plist" || echo 'Could not reload previous agent.' >&2; fi
+            else
+                rm -f "$plist"
+            fi
+            exit 1
+        fi
+        echo "Scheduled $duration seconds of playback with StartInterval $interval seconds."
+        ;;
+    remove)
+        [ "$#" -eq 1 ] || { usage >&2; exit 1; }
+        if [ ! -f "$plist" ]; then echo 'No schedule file found.'; exit 0; fi
+        check_existing
+        # Only remove the file after a loaded agent has been stopped.
+        if launchctl print "$service" >/dev/null 2>&1; then launchctl bootout "$service"; fi
+        rm "$plist"
+        echo 'Schedule removed.'
+        ;;
+    status)
+        [ "$#" -eq 1 ] || { usage >&2; exit 1; }
+        if [ -f "$plist" ]; then
+            echo "Configuration: $plist"
+            plutil -p "$plist"
+        else
+            echo 'No schedule file found.'
+        fi
+        if launchctl print "$service"; then :; else echo 'Agent is not loaded.'; fi
+        ;;
+    *) usage >&2; exit 1 ;;
+esac
