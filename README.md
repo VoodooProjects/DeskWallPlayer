@@ -121,13 +121,11 @@ Xcode Command Line Tools). Run it from the cloned repository:
 ./deskwallplay-schedule remove      # Stop and remove the schedule
 ```
 
-Both values are in seconds. The first is `StartInterval` and must be positive;
-the playback duration must be 1–300 seconds. On the tested Mac, with a
-60-second interval and 20-second playback, the next playback started about
-60 seconds after the previous one ended, about 80 seconds between starts.
-Consequently, a 900-second interval and 30-second playback may yield a cycle
-of approximately 15 minutes 30 seconds. This is observed behavior, not a
-guarantee across macOS versions; sleep and other conditions can affect timing.
+Both values are in seconds. The interval must be positive, and the playback
+duration must be 1–300 seconds. On the tested Mac, the next playback starts
+after the previous playback finishes and the configured interval has elapsed.
+For example, a 30-second playback with a 900-second interval results in
+approximately 15 minutes and 30 seconds between starts.
 
 Setting a schedule reloads the agent; this
 can stop a playback already in progress. The scheduler uses the logged-in

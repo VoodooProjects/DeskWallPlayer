@@ -33,11 +33,10 @@ PY
 case "${1:-}" in
     set)
         [ "$#" -eq 3 ] || { usage >&2; exit 1; }
-        # StartInterval is passed directly to launchd. On the tested Mac,
-        # successive jobs started about one interval after the preceding job
-        # exited: 20 seconds of playback plus a 60-second interval yielded
-        # about 80 seconds between starts. This is an observation, not an
-        # Apple guarantee; sleep, system load and macOS versions can affect it.
+        # On the tested Mac, launchd starts the next playback after the
+        # previous process exits and StartInterval has elapsed. For example,
+        # 20 seconds of playback and a 60-second interval produce roughly
+        # 80 seconds between starts.
         interval=$2 duration=$3
         [[ "$interval" =~ ^[0-9]{1,6}$ && "$duration" =~ ^[0-9]{1,3}$ ]] || { echo 'Use whole seconds.' >&2; exit 1; }
         interval=$((10#$interval)) duration=$((10#$duration))
