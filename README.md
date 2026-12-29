@@ -109,6 +109,30 @@ The optional argument must be an integer from **1 to 300 seconds**. The process 
 /usr/local/bin/deskwallplay 10
 ```
 
+## Schedule playback
+
+The optional `deskwallplay-schedule` script manages a LaunchAgent for the
+current user. It requires the installed player and Python 3 (provided by the
+Xcode Command Line Tools). Run it from the cloned repository:
+
+```sh
+./deskwallplay-schedule set 900 30  # Set a 15-minute interval and 30-second playback
+./deskwallplay-schedule status      # Show configuration and launchd state
+./deskwallplay-schedule remove      # Stop and remove the schedule
+```
+
+Both values are in seconds. The interval must be positive, and the playback
+duration must be 1–300 seconds. On the tested Mac, the next playback starts
+after the previous playback finishes and the configured interval has elapsed.
+For example, a 30-second playback with a 900-second interval results in
+approximately 15 minutes and 30 seconds between starts.
+
+Setting a schedule reloads the agent; this
+can stop a playback already in progress. The scheduler uses the logged-in
+user's session, and does not check whether the screen is locked or the screen
+saver is active. The script refuses to replace a customized agent with the same
+label. Manual invocations of `deskwallplay` remain independent.
+
 ## Error handling and troubleshooting
 
 The command writes errors to standard error and returns a nonzero exit status:
@@ -128,7 +152,7 @@ The command writes errors to standard error and returns a nonzero exit status:
 ## Limitations and open questions
 
 - Apple does not document or support the private framework and assertion method. Future macOS updates can change their behavior or remove them.
-- Scheduling and lock-state checks are not implemented. The build script does not install a scheduler or background service.
+- Lock-state checks are not implemented. The build script does not install a scheduler or background service; scheduling is available separately.
 - Overlapping instances, unexpected termination, sleep and wake, execution while locked, and multiple displays have not been verified in the reported tests.
 - The relationship between the observed desktop-effects log and other visual effects remains unknown.
 
@@ -148,7 +172,7 @@ No. DeskWallPlayer requests animation of the currently selected supported built-
 
 ### Does it keep the wallpaper moving continuously or run on a schedule?
 
-Each invocation requests playback for up to 300 seconds. Scheduling and automatic lock-state checks are not implemented.
+Each invocation requests playback for up to 300 seconds. The optional scheduler can repeat playback; automatic lock-state checks are not implemented.
 
 ## Uninstall
 
