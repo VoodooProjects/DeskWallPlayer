@@ -1,12 +1,12 @@
 # DeskWallPlayer
 
-Play Apple’s built-in animated and Aerial wallpapers on your Mac desktop, behind application windows and desktop icons.
+Play Apple’s built-in animated and Aerial wallpapers as live wallpapers on your Mac desktop, behind application windows and desktop icons.
 
 Bring a little movement to your desktop. Watch a city come to life, glide over the Golden Gate, wander among the giant sequoias, or let the Macintosh wallpaper surprise you with a new scene. DeskWallPlayer plays your selected built-in wallpaper for a moment, then lets it gently settle back into place while you keep using your Mac.
 
 DeskWallPlayer is a native macOS command-line tool that temporarily animates the wallpaper already selected on your Mac. Choose a duration from 1 to 300 seconds and continue using your desktop while the wallpaper comes to life.
 
-DeskWallPlayer brings Apple’s native wallpaper animation, as seen on the Lock Screen and in Screen Saver mode, to the unlocked desktop. It uses the system’s own wallpaper renderer rather than a separate video player.
+Unlike live wallpaper apps that play custom videos, DeskWallPlayer brings your selected built-in macOS wallpaper to life using Apple’s own wallpaper renderer—the same animation experience you see on the Lock Screen and in Screen Saver mode.
 
 ## How it works
 
@@ -89,10 +89,12 @@ Clone the repository and run the self-contained build script:
 ```sh
 git clone https://github.com/voodooprojects/DeskWallPlayer.git
 cd DeskWallPlayer
-bash build-deskwallplay.sh
+bash install.sh
 ```
 
-The script writes its embedded Objective-C source to a temporary directory, compiles it, and installs the executable at `/usr/local/bin/deskwallplay` with `sudo`. The temporary directory is removed when the script exits.
+The installer runs `build-deskwallplay.sh`, which writes its embedded Objective-C source to a temporary directory, compiles it, and installs the executable at `/usr/local/bin/deskwallplay` with `sudo`. After a successful build, the installer also copies `deskwallplay-schedule` to `/usr/local/bin`. The temporary build directory is removed when the build script exits. Installation does not enable or change a schedule.
+
+To build and install only the player, run `bash build-deskwallplay.sh` directly.
 
 The repository also contains `deskwallplay.m`, a readable copy of the Objective-C source. The build script compiles its own embedded copy, so changes to the separate file alone do not change what the script builds.
 
@@ -113,12 +115,12 @@ The optional argument must be an integer from **1 to 300 seconds**. The process 
 
 The optional `deskwallplay-schedule` script manages a LaunchAgent for the
 current user. It requires the installed player and Python 3 (provided by the
-Xcode Command Line Tools). Run it from the cloned repository:
+Xcode Command Line Tools). After installation, run:
 
 ```sh
-./deskwallplay-schedule set 900 30  # Set a 15-minute interval and 30-second playback
-./deskwallplay-schedule status      # Show configuration and launchd state
-./deskwallplay-schedule remove      # Stop and remove the schedule
+deskwallplay-schedule set 900 30  # Set a 15-minute interval and 30-second playback
+deskwallplay-schedule status      # Show configuration and launchd state
+deskwallplay-schedule remove      # Stop and remove the schedule
 ```
 
 Both values are in seconds. The interval must be positive, and the playback
@@ -152,7 +154,7 @@ The command writes errors to standard error and returns a nonzero exit status:
 ## Limitations and open questions
 
 - Apple does not document or support the private framework and assertion method. Future macOS updates can change their behavior or remove them.
-- Lock-state checks are not implemented. The build script does not install a scheduler or background service; scheduling is available separately.
+- Lock-state checks are not implemented. Installing the scheduler does not enable a schedule automatically.
 - Overlapping instances, unexpected termination, sleep and wake, execution while locked, and multiple displays have not been verified in the reported tests.
 - The relationship between the observed desktop-effects log and other visual effects remains unknown.
 
@@ -177,10 +179,12 @@ Each invocation requests playback for up to 300 seconds. The optional scheduler 
 ## Uninstall
 
 ```sh
-sudo rm /usr/local/bin/deskwallplay
+deskwallplay-schedule remove
+sudo rm -f /usr/local/bin/deskwallplay /usr/local/bin/deskwallplay-schedule
 ```
 
-Remove any automation you configured separately.
+Remove any other automation you configured separately. If no schedule was set,
+the first command reports that no schedule file was found.
 
 ## Contributing
 
